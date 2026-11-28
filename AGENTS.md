@@ -49,6 +49,12 @@ sync status through `useAdminNav()` and call `refreshCounts()` after changes.
 
 The public pay page (`/pay/:payToken`, `src/pages/PayPage.tsx`) needs no login.
 
+The cabinet's Friends tab (`src/components/PeerDebts.tsx`, `/subscriber/peers`)
+is where subscribers track debts between themselves: connect by email, then
+invoice each other. That money never goes through FamSub, so the tab shows no
+pay link and no balance, and the creditor marks an invoice paid by hand. Emails
+about it open the cabinet at `?tab=friends`.
+
 ## Conventions
 
 - The design comes from Claude Design (FamSub Redesign v2): warm-neutral

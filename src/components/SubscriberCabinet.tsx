@@ -16,6 +16,7 @@ import {
 } from '../ui/format';
 import type {SubscriberCabinetResponse, SubscriberInvoiceDetail, SubscriberInvoiceSummary} from '../types/cabinet';
 import type {SubscriberPaymentResponse} from '../types/bankPayment';
+import PeerDebts from './PeerDebts';
 import './SubscriberCabinet.css';
 
 interface SubscriberCabinetProps {
@@ -24,7 +25,11 @@ interface SubscriberCabinetProps {
     onLogout?: () => void;
 }
 
-type CabinetTab = 'overview' | 'invoices';
+type CabinetTab = 'overview' | 'invoices' | 'friends';
+
+/** Emails about debts between friends link to /subscriber/cabinet?tab=friends. */
+const initialTab = (): CabinetTab =>
+    new URLSearchParams(window.location.search).get('tab') === 'friends' ? 'friends' : 'overview';
 
 const STATUS: Record<string, { label: string; tone: Tone }> = {
     DRAFT: {label: 'Open', tone: 'clay'},
@@ -61,7 +66,7 @@ export default function SubscriberCabinet({userEmail, canAccessAdmin = false, on
     const [payments, setPayments] = useState<SubscriberPaymentResponse[] | null>(null);
     const [invoices, setInvoices] = useState<SubscriberInvoiceSummary[] | null>(null);
     const [selectedInvoice, setSelectedInvoice] = useState<SubscriberInvoiceDetail | null>(null);
-    const [activeTab, setActiveTab] = useState<CabinetTab>('overview');
+    const [activeTab, setActiveTab] = useState<CabinetTab>(initialTab);
     const [loading, setLoading] = useState(true);
     const [loadingInvoices, setLoadingInvoices] = useState(false);
     const [loadingInvoiceId, setLoadingInvoiceId] = useState<string | null>(null);
@@ -256,6 +261,7 @@ export default function SubscriberCabinet({userEmail, canAccessAdmin = false, on
                     options={[
                         {value: 'overview', label: 'Overview'},
                         {value: 'invoices', label: 'All invoices'},
+                        {value: 'friends', label: 'Friends'},
                     ]}
                 />
 
@@ -323,6 +329,8 @@ export default function SubscriberCabinet({userEmail, canAccessAdmin = false, on
                             )}
                         </section>
                     </div>
+                ) : activeTab === 'friends' ? (
+                    <PeerDebts/>
                 ) : (
                     <section className="ui-card">
                         <div className="cab-card-head">
