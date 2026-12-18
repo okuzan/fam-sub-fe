@@ -136,7 +136,7 @@ export function ManualInvoiceDrawer({source, subscribers, onClose, onDone}: Manu
     const {showSuccess, showError} = useToast();
     const [subscriberId, setSubscriberId] = useState(source?.subscriberId ?? '');
     const [amount, setAmount] = useState(source ? String(source.totalAmount) : '');
-    const [invoiceDate, setInvoiceDate] = useState(todayIso());
+    const [invoiceDate, setInvoiceDate] = useState(source?.invoiceDate ?? todayIso());
     const [notes, setNotes] = useState(source?.notes ?? '');
     const [sendEmail, setSendEmail] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
