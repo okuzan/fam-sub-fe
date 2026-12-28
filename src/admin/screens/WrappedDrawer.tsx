@@ -22,16 +22,30 @@ interface Edition {
     preview: WrappedPreview;
 }
 
-function readPhoto(file: File): Promise<string> {
-    if (file.size > 700 * 1024 || !['image/jpeg', 'image/png'].includes(file.type)) {
-        throw new Error('Choose a PNG or JPEG up to 700 KB.');
+// Keep the base64 request under the mail upload limit, including for phone photos.
+async function readPhoto(file: File): Promise<string> {
+    if (file.size > 12 * 1024 * 1024 || !['image/jpeg', 'image/png'].includes(file.type)) {
+        throw new Error('Choose a PNG or JPEG up to 12 MB.');
     }
-    return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result).split(',')[1]);
-        reader.onerror = () => reject(new Error('Could not read the photo.'));
-        reader.readAsDataURL(file);
-    });
+    const image = await createImageBitmap(file);
+    try {
+        const canvas = document.createElement('canvas');
+        const context = canvas.getContext('2d');
+        if (!context) throw new Error('Could not prepare the photo.');
+        const scale = Math.min(1, 1200 / Math.max(image.width, image.height));
+        canvas.width = Math.max(1, Math.round(image.width * scale));
+        canvas.height = Math.max(1, Math.round(image.height * scale));
+        context.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--white').trim();
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        for (const quality of [0.9, 0.75, 0.55]) {
+            const encoded = canvas.toDataURL('image/jpeg', quality).split(',')[1];
+            if (encoded && encoded.length <= 950_000) return encoded;
+        }
+        throw new Error('Choose a smaller photo.');
+    } finally {
+        image.close();
+    }
 }
 
 async function post<T>(url: string, payload: unknown, signal?: AbortSignal): Promise<T> {
@@ -62,7 +76,7 @@ export default function WrappedDrawer({subscribers, initial, onClose, onChanged}
     const [confetti, setConfetti] = useState(false);
     const choosePhoto = (file?: File) => {
         setPhoto(file);
-        setConfetti(false);
+        setConfetti(!!file);
     };
     const [group, setGroup] = useState(false);
     const [revision, setRevision] = useState(0);
@@ -204,7 +218,7 @@ export default function WrappedDrawer({subscribers, initial, onClose, onChanged}
                         <textarea id="wrap-message" className="ui-textarea" value={message} maxLength={1500}
                             onChange={e => setMessage(e.target.value)} disabled={busy}/>
                     </Field>
-                    <Field label="Birthday photo" htmlFor="wrap-photo" optional hint="PNG or JPEG up to 700 KB. Only included in this email.">
+                    <Field label="Birthday photo" htmlFor="wrap-photo" optional hint="PNG or JPEG up to 12 MB. Only included in this email.">
                         <input ref={photoInput} id="wrap-photo" type="file" className="ui-input" accept="image/png,image/jpeg"
                             disabled={busy} onChange={e => choosePhoto(e.target.files?.[0])}/>
                     </Field>
