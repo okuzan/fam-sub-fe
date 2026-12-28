@@ -11,6 +11,8 @@ export const API_CONFIG = {
     AUTH_ME_URL: `${API_BASE_URL}/public/auth/me`,
     SUBSCRIPTION_SERVICES_URL: `${API_BASE_URL}/admin/subscription-services`,
     SUBSCRIBERS_URL: `${API_BASE_URL}/admin/subscribers`,
+    WRAPPED_PREVIEW_URL: `${API_BASE_URL}/admin/wrapped/preview`,
+    WRAPPED_SEND_URL: `${API_BASE_URL}/admin/wrapped/send`,
     CHARGES_URL: `${API_BASE_URL}/admin/charges`,
     MEMBERSHIPS_URL: `${API_BASE_URL}/admin/memberships`,
     COST_CALCULATIONS_URL: `${API_BASE_URL}/admin/cost-calculations`,

@@ -1,0 +1,31 @@
+.wrap-controls {
+  display: grid;
+  grid-template-columns: 108px minmax(0, 1fr);
+  gap: 12px;
+}
+
+.wrap-inbox,
+.wrap-recipients {
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
+.wrap-inbox strong {
+  color: var(--ink);
+  font-size: 16px;
+}
+
+.wrap-recipients {
+  max-height: 25vh;
+  overflow-y: auto;
+}
+
+.wrap-preview {
+  border: 0;
+  width: 100%;
+  flex: 0 0 78vh;
+  background: var(--canvas);
+}

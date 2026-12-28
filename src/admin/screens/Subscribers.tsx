@@ -1,4 +1,4 @@
-import {type KeyboardEvent, useCallback, useEffect, useMemo, useState} from 'react';
+import {lazy, Suspense, type KeyboardEvent, useCallback, useEffect, useMemo, useState} from 'react';
 import {API_CONFIG} from '../../config/api';
 import {useToast} from '../../components/ToastContext';
 import {EmptyState, PageHeader, Segmented, TableSkeleton, Tag, type Tone} from '../../ui/components';
@@ -15,6 +15,8 @@ import './Subscribers.css';
 import {fullName, primeSubscriberNames} from '../subscriberNames';
 import {SortHeader} from '../../ui/sorting';
 import {useSort} from '../../ui/useSort';
+
+const WrappedDrawer = lazy(() => import('./WrappedDrawer'));
 
 type Filter = 'everyone' | 'owes' | 'credit' | 'exempt';
 type View = 'active' | 'archived';
@@ -56,6 +58,7 @@ export default function Subscribers() {
     const [search, setSearch] = useState('');
     const [filter, setFilter] = useState<Filter>('everyone');
     const [view, setView] = useState<View>('active');
+    const [wrapped, setWrapped] = useState(false);
     const [selectedId, setSelectedId] = useState<string | null>(null);
     /** undefined: no form; null: adding; a subscriber: editing. */
     const [formFor, setFormFor] = useState<SubscriberResponse | null | undefined>(undefined);
@@ -166,7 +169,10 @@ export default function Subscribers() {
 
     return (
         <>
-            <PageHeader eyebrow="People" title="Subscribers" actions={addButton}/>
+            <PageHeader eyebrow="People" title="Subscribers" actions={<>
+                <button type="button" className="ui-btn" disabled={!subscribers.length} onClick={() => setWrapped(true)}>Wrapped</button>
+                {addButton}
+            </>}/>
             <div className="ui-page-body sub-body">
                 <div className="ui-filters">
                     <Segmented<View>
@@ -309,7 +315,14 @@ export default function Subscribers() {
                 )}
             </div>
 
-            {selected && formFor === undefined && (
+            {wrapped && (
+                <Suspense fallback={<TableSkeleton/>}>
+                    <WrappedDrawer subscribers={subscribers} initial={selected}
+                        onClose={() => setWrapped(false)} onChanged={afterChange}/>
+                </Suspense>
+            )}
+
+            {selected && !wrapped && formFor === undefined && (
                 <SubscriberDetailDrawer
                     key={selected.id}
                     subscriber={selected}
@@ -318,6 +331,7 @@ export default function Subscribers() {
                     services={services}
                     onClose={() => setSelectedId(null)}
                     onEdit={() => setFormFor(selected)}
+                    onWrapped={() => setWrapped(true)}
                     onChanged={afterChange}
                     onDeleted={() => {
                         setSelectedId(null);

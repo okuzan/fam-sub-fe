@@ -38,6 +38,7 @@ interface Props {
     services: SubscriptionServiceResponse[];
     onClose: () => void;
     onEdit: () => void;
+    onWrapped: () => void;
     /** Something about this subscriber changed; reload the list. */
     onChanged: () => Promise<void> | void;
     onDeleted: () => void;
@@ -111,6 +112,7 @@ export default function SubscriberDetailDrawer({
     services,
     onClose,
     onEdit,
+    onWrapped,
     onChanged,
     onDeleted
 }: Props) {
@@ -471,6 +473,7 @@ export default function SubscriberDetailDrawer({
                             <button type="button" className="ui-btn is-primary is-small" onClick={copyPayLink} disabled={!details}>
                                 Copy pay link
                             </button>
+                            <button type="button" className="ui-btn is-small" onClick={onWrapped} disabled={busy !== null}>Wrapped</button>
                             <button type="button" className="ui-btn is-small" onClick={emailSituation} disabled={busy !== null}>
                                 {busy === 'email' ? 'Sending…' : 'Email situation'}
                             </button>
