@@ -59,6 +59,11 @@ export default function WrappedDrawer({subscribers, initial, onClose, onChanged}
     const [message, setMessage] = useState('');
     const photoInput = useRef<HTMLInputElement>(null);
     const [photo, setPhoto] = useState<File>();
+    const [confetti, setConfetti] = useState(false);
+    const choosePhoto = (file?: File) => {
+        setPhoto(file);
+        setConfetti(false);
+    };
     const [group, setGroup] = useState(false);
     const [revision, setRevision] = useState(0);
     const [busy, setBusy] = useState(false);
@@ -69,8 +74,8 @@ export default function WrappedDrawer({subscribers, initial, onClose, onChanged}
     const individualId = group ? null : person;
     const reports = useMemo<WrappedRequest[]>(() => {
         if (!individualId) return subscribers.filter(s => !s.archived).map(s => ({subscriberId: s.id, year}));
-        return [{subscriberId: individualId, year, birthday: gift ? {message: message.trim()} : undefined}];
-    }, [subscribers, individualId, year, gift, message]);
+        return [{subscriberId: individualId, year, birthday: gift ? {message: message.trim(), confetti} : undefined}];
+    }, [subscribers, individualId, year, gift, message, confetti]);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -103,7 +108,7 @@ export default function WrappedDrawer({subscribers, initial, onClose, onChanged}
     const reset = () => {
         setGift(false);
         setMessage('');
-        setPhoto(undefined);
+        choosePhoto();
         setSelection([]);
     };
     const reload = () => {
@@ -192,7 +197,7 @@ export default function WrappedDrawer({subscribers, initial, onClose, onChanged}
             </> : <>
                 <label className="ui-checkbox">
                     <input type="checkbox" disabled={busy || (!gift && !preview?.canGift)} checked={gift}
-                        onChange={e => {setGift(e.target.checked); setPhoto(undefined);}}/> Birthday gift · cover the full balance
+                        onChange={e => {setGift(e.target.checked); choosePhoto();}}/> Birthday gift · cover the full balance
                 </label>
                 {gift && <>
                     <Field label="Personal message" htmlFor="wrap-message" optional>
@@ -201,11 +206,15 @@ export default function WrappedDrawer({subscribers, initial, onClose, onChanged}
                     </Field>
                     <Field label="Birthday photo" htmlFor="wrap-photo" optional hint="PNG or JPEG up to 700 KB. Only included in this email.">
                         <input ref={photoInput} id="wrap-photo" type="file" className="ui-input" accept="image/png,image/jpeg"
-                            disabled={busy} onChange={e => setPhoto(e.target.files?.[0])}/>
+                            disabled={busy} onChange={e => choosePhoto(e.target.files?.[0])}/>
                     </Field>
+                    {photo && <label className="ui-checkbox">
+                        <input type="checkbox" checked={confetti} disabled={busy}
+                            onChange={e => setConfetti(e.target.checked)}/> Animate confetti over the photo
+                    </label>}
                     {photo && <button type="button" className="ui-link-btn" disabled={busy} onClick={() => {
                         if (photoInput.current) photoInput.current.value = '';
-                        setPhoto(undefined);
+                        choosePhoto();
                     }}>Remove photo</button>}
                     {preview?.giftAmount != null && <Notice tone="clay">{formatMoney(preview.giftAmount)}
                         {preview.credited ? ' already credited. Retrying only sends the email.' : ' across all years. Previewing changes nothing.'}</Notice>}
