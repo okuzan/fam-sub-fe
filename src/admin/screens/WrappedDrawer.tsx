@@ -1,4 +1,4 @@
-import {useEffect, useMemo, useState} from 'react';
+import {useEffect, useMemo, useRef, useState} from 'react';
 import {API_CONFIG, apiFetch} from '../../config/api';
 import {useToast} from '../../components/ToastContext';
 import type {SubscriberResponse} from '../../types/subscriber';
@@ -20,6 +20,18 @@ interface Props {
 interface Edition {
     report: WrappedRequest;
     preview: WrappedPreview;
+}
+
+function readPhoto(file: File): Promise<string> {
+    if (file.size > 700 * 1024 || !['image/jpeg', 'image/png'].includes(file.type)) {
+        throw new Error('Choose a PNG or JPEG up to 700 KB.');
+    }
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result).split(',')[1]);
+        reader.onerror = () => reject(new Error('Could not read the photo.'));
+        reader.readAsDataURL(file);
+    });
 }
 
 async function post<T>(url: string, payload: unknown, signal?: AbortSignal): Promise<T> {
@@ -46,11 +58,13 @@ export default function WrappedDrawer({subscribers, initial, onClose, onChanged}
     const [gift, setGift] = useState(false);
     const [from, setFrom] = useState('Oleh');
     const [message, setMessage] = useState('');
+    const photoInput = useRef<HTMLInputElement>(null);
+    const [photo, setPhoto] = useState<File>();
     const [group, setGroup] = useState(false);
     const [revision, setRevision] = useState(0);
     const [busy, setBusy] = useState(false);
     const [selection, setSelection] = useState<string[]>([]);
-    const [loaded, setLoaded] = useState<{reports: WrappedRequest[]; editions: Edition[]; error?: string}>();
+    const [loaded, setLoaded] = useState<{reports: WrappedRequest[]; photo?: File; editions: Edition[]; error?: string}>();
     const {showError, showSuccess} = useToast();
     const confirm = useConfirm();
     const individualId = group ? null : person;
@@ -64,22 +78,25 @@ export default function WrappedDrawer({subscribers, initial, onClose, onChanged}
         const timer = setTimeout(async () => {
             try {
                 const editions: Edition[] = [];
-                for (const report of reports) {
+                for (const draft of reports) {
+                    const report = photo && draft.birthday
+                        ? {...draft, birthday: {...draft.birthday, photoBase64: await readPhoto(photo)}}
+                        : draft;
                     const preview = await post<WrappedPreview>(API_CONFIG.WRAPPED_PREVIEW_URL, report, controller.signal);
                     editions.push({report, preview});
                 }
-                if (!controller.signal.aborted) setLoaded({reports, editions});
+                if (!controller.signal.aborted) setLoaded({reports, photo, editions});
             } catch (e) {
-                if (!controller.signal.aborted) setLoaded({reports, editions: [], error: (e as Error).message});
+                if (!controller.signal.aborted) setLoaded({reports, photo, editions: [], error: (e as Error).message});
             }
         }, gift ? 350 : 0);
         return () => {
             controller.abort();
             clearTimeout(timer);
         };
-    }, [reports, revision, gift]);
+    }, [reports, revision, gift, photo]);
 
-    const ready = loaded?.reports === reports ? loaded : undefined;
+    const ready = loaded?.reports === reports && loaded.photo === photo ? loaded : undefined;
     const editions = ready?.editions ?? [];
     const eligible = editions.filter(e => !unavailable(e.preview));
     const targets = group ? eligible.filter(e => selection.includes(e.report.subscriberId)) : eligible;
@@ -87,6 +104,7 @@ export default function WrappedDrawer({subscribers, initial, onClose, onChanged}
     const reset = () => {
         setGift(false);
         setMessage('');
+        setPhoto(undefined);
         setSelection([]);
     };
     const reload = () => {
@@ -103,6 +121,7 @@ export default function WrappedDrawer({subscribers, initial, onClose, onChanged}
             title: applyGift ? 'Apply birthday credit and send?' : `Send Wrapped ${year}?`,
             text: <>
                 <p>Each person can receive one edition for {year}. {!gift && 'Sending this edition rules out a birthday edition for the same year.'}</p>
+                {photo && gift && <p>Includes {photo.name}</p>}
                 {applyGift && <p>Record a {formatMoney(p.giftAmount!)} credit note and settle all current invoices, including drafts. The credit stays applied if delivery fails.</p>}
                 <div className="wrap-recipients">{targets.map(t => <div key={t.report.subscriberId}>{t.preview.email}</div>)}</div>
             </>,
@@ -174,7 +193,7 @@ export default function WrappedDrawer({subscribers, initial, onClose, onChanged}
             </> : <>
                 <label className="ui-checkbox">
                     <input type="checkbox" disabled={busy || (!gift && !preview?.canGift)} checked={gift}
-                        onChange={e => setGift(e.target.checked)}/> Birthday gift · cover the full balance
+                        onChange={e => {setGift(e.target.checked); setPhoto(undefined);}}/> Birthday gift · cover the full balance
                 </label>
                 {gift && <>
                     <Field label="From" htmlFor="wrap-from"><input id="wrap-from" value={from} maxLength={80}
@@ -183,6 +202,14 @@ export default function WrappedDrawer({subscribers, initial, onClose, onChanged}
                         <textarea id="wrap-message" className="ui-textarea" value={message} maxLength={1500}
                             onChange={e => setMessage(e.target.value)} disabled={busy}/>
                     </Field>
+                    <Field label="Birthday photo" htmlFor="wrap-photo" optional hint="PNG or JPEG up to 700 KB. Only included in this email.">
+                        <input ref={photoInput} id="wrap-photo" type="file" className="ui-input" accept="image/png,image/jpeg"
+                            disabled={busy} onChange={e => setPhoto(e.target.files?.[0])}/>
+                    </Field>
+                    {photo && <button type="button" className="ui-link-btn" disabled={busy} onClick={() => {
+                        if (photoInput.current) photoInput.current.value = '';
+                        setPhoto(undefined);
+                    }}>Remove photo</button>}
                     {preview?.giftAmount != null && <Notice tone="clay">{formatMoney(preview.giftAmount)}
                         {preview.credited ? ' already credited. Retrying only sends the email.' : ' across all years. Previewing changes nothing.'}</Notice>}
                 </>}

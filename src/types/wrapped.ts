@@ -1,7 +1,7 @@
 export interface WrappedRequest {
     subscriberId: string;
     year: number;
-    birthday?: {from: string; message: string};
+    birthday?: {from: string; message: string; photoBase64?: string};
 }
 
 export interface WrappedPreview {
