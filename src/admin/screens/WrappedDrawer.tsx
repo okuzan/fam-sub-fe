@@ -56,7 +56,6 @@ export default function WrappedDrawer({subscribers, initial, onClose, onChanged}
     const [year, setYear] = useState(current);
     const [person, setPerson] = useState(initial?.id ?? subscribers.find(s => !s.archived)?.id ?? subscribers[0].id);
     const [gift, setGift] = useState(false);
-    const [from, setFrom] = useState('Oleh');
     const [message, setMessage] = useState('');
     const photoInput = useRef<HTMLInputElement>(null);
     const [photo, setPhoto] = useState<File>();
@@ -70,8 +69,8 @@ export default function WrappedDrawer({subscribers, initial, onClose, onChanged}
     const individualId = group ? null : person;
     const reports = useMemo<WrappedRequest[]>(() => {
         if (!individualId) return subscribers.filter(s => !s.archived).map(s => ({subscriberId: s.id, year}));
-        return [{subscriberId: individualId, year, birthday: gift ? {from: from.trim(), message: message.trim()} : undefined}];
-    }, [subscribers, individualId, year, gift, from, message]);
+        return [{subscriberId: individualId, year, birthday: gift ? {message: message.trim()} : undefined}];
+    }, [subscribers, individualId, year, gift, message]);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -196,8 +195,6 @@ export default function WrappedDrawer({subscribers, initial, onClose, onChanged}
                         onChange={e => {setGift(e.target.checked); setPhoto(undefined);}}/> Birthday gift · cover the full balance
                 </label>
                 {gift && <>
-                    <Field label="From" htmlFor="wrap-from"><input id="wrap-from" value={from} maxLength={80}
-                        className="ui-input" onChange={e => setFrom(e.target.value)} disabled={busy}/></Field>
                     <Field label="Personal message" htmlFor="wrap-message" optional>
                         <textarea id="wrap-message" className="ui-textarea" value={message} maxLength={1500}
                             onChange={e => setMessage(e.target.value)} disabled={busy}/>
