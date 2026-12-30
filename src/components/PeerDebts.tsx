@@ -426,21 +426,23 @@ export default function PeerDebts() {
                                     Remove
                                 </button>
                             </span>
-                            <div className="peer-access">
-                                <button type="button" className="ui-link-btn is-green" disabled={busy}
-                                        onClick={() => void changeAccess(connection)}>
-                                    {connection.canPayForMe ? 'Stop sharing my bill' : 'Let them pay for me'}
-                                </button>
-                                {connection.canPayForPeer && <>
-                                    <a className="ui-link-btn is-green" href={`/subscriber/pay/${connection.id}`}>
-                                        Pay for {connection.peerName}
-                                    </a>
-                                    <button type="button" className="ui-link-btn is-muted" disabled={busy}
-                                            onClick={() => void changeAccess(connection, true)}>
-                                        Stop paying
+                            {connection.canPayForMe != null && (
+                                <div className="peer-access">
+                                    <button type="button" className="ui-link-btn is-green" disabled={busy}
+                                            onClick={() => void changeAccess(connection)}>
+                                        {connection.canPayForMe ? 'Stop sharing my bill' : 'Let them pay for me'}
                                     </button>
-                                </>}
-                            </div>
+                                    {connection.canPayForPeer && <>
+                                        <a className="ui-link-btn is-green" href={`/subscriber/pay/${connection.id}`}>
+                                            Pay for {connection.peerName}
+                                        </a>
+                                        <button type="button" className="ui-link-btn is-muted" disabled={busy}
+                                                onClick={() => void changeAccess(connection, true)}>
+                                            Stop paying
+                                        </button>
+                                    </>}
+                                </div>
+                            )}
                         </div>
                     ))}
 

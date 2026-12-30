@@ -247,7 +247,8 @@ export default function SubscriberCabinet({userEmail, canAccessAdmin = false, on
                                     : 'Nothing owed right now.'}
                         </span>
                     </div>
-                    {cabinet.payToken && (
+                    {/* Older API versions lack paymentTargets and still learn senders from shared codes. */}
+                    {cabinet.payToken && (owed > 0 || cabinet.paymentTargets != null) && (
                         <div className="cab-pay">
                             {owed > 0 && (
                                 <>
@@ -255,7 +256,7 @@ export default function SubscriberCabinet({userEmail, canAccessAdmin = false, on
                                     <span className="cab-pay-note">From your banking app, settles automatically</span>
                                 </>
                             )}
-                            <SharePaymentLink token={cabinet.payToken}/>
+                            {cabinet.paymentTargets != null && <SharePaymentLink token={cabinet.payToken}/>}
                         </div>
                     )}
                 </section>
