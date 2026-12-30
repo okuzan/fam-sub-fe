@@ -143,12 +143,33 @@ export default function PeerDebts() {
         'Either of you can now invoice the other.'
     );
 
+    const changeAccess = async (friend: PeerConnectionResponse, stepDown = false) => {
+        const grant = !stepDown && !friend.canPayForMe;
+        const who = friend.peerName;
+        const {confirmed} = await confirm({
+            title: grant ? `Let ${who} pay for you?`
+                : stepDown ? `Stop paying for ${who}?` : `Stop sharing with ${who}?`,
+            text: grant
+                ? 'They’ll see your current and future FamSub amount due and payment details. You can stop sharing at any time.'
+                : 'This removes cabinet payment access. Your friendship and any public links you shared stay active.',
+            confirmLabel: grant ? 'Allow payment' : stepDown ? 'Stop paying' : 'Stop sharing',
+            tone: grant ? 'primary' : 'danger'
+        });
+        if (!confirmed) return;
+        const url = stepDown ? API_CONFIG.FRIEND_PAYMENT_URL(friend.id) : API_CONFIG.FRIEND_PAYMENT_ACCESS_URL(friend.id);
+        await run(
+            () => apiFetch(url, {method: grant ? 'POST' : 'DELETE'}),
+            'Could not update payment access',
+            grant ? `${who} can now pay for you` : 'Payment access removed'
+        );
+    };
+
     const removeConnection = async (connection: PeerConnectionResponse) => {
         const who = connection.peerName ?? connection.peerEmail;
         const copy = connection.status === 'ACCEPTED'
             ? {
                 title: `Remove ${who} from your friends?`,
-                text: 'Neither of you can send the other a new invoice. Invoices already between you stay as they are.',
+                text: 'Payment access ends and neither of you can send new invoices. Invoices already between you stay as they are.',
                 confirmLabel: 'Remove friend',
                 done: `${who} removed`
             }
@@ -405,6 +426,21 @@ export default function PeerDebts() {
                                     Remove
                                 </button>
                             </span>
+                            <div className="peer-access">
+                                <button type="button" className="ui-link-btn is-green" disabled={busy}
+                                        onClick={() => void changeAccess(connection)}>
+                                    {connection.canPayForMe ? 'Stop sharing my bill' : 'Let them pay for me'}
+                                </button>
+                                {connection.canPayForPeer && <>
+                                    <a className="ui-link-btn is-green" href={`/subscriber/pay/${connection.id}`}>
+                                        Pay for {connection.peerName}
+                                    </a>
+                                    <button type="button" className="ui-link-btn is-muted" disabled={busy}
+                                            onClick={() => void changeAccess(connection, true)}>
+                                        Stop paying
+                                    </button>
+                                </>}
+                            </div>
                         </div>
                     ))}
 

@@ -16,6 +16,7 @@ import {
 } from '../ui/format';
 import type {SubscriberCabinetResponse, SubscriberInvoiceDetail, SubscriberInvoiceSummary} from '../types/cabinet';
 import type {SubscriberPaymentResponse} from '../types/bankPayment';
+import SharePaymentLink from './SharePaymentLink';
 import PeerDebts from './PeerDebts';
 import './SubscriberCabinet.css';
 
@@ -126,6 +127,7 @@ export default function SubscriberCabinet({userEmail, canAccessAdmin = false, on
 
     const handleTabChange = (tab: CabinetTab) => {
         setActiveTab(tab);
+        if (tab === 'overview') void fetchCabinet();
         if (tab === 'invoices' && invoices === null && !loadingInvoices) void fetchInvoices();
     };
 
@@ -245,10 +247,15 @@ export default function SubscriberCabinet({userEmail, canAccessAdmin = false, on
                                     : 'Nothing owed right now.'}
                         </span>
                     </div>
-                    {owed > 0 && cabinet.payToken && (
+                    {cabinet.payToken && (
                         <div className="cab-pay">
-                            <a className="cab-pay-btn" href={`/pay/${cabinet.payToken}`}>Pay {formatMoney(owed)}</a>
-                            <span className="cab-pay-note">From your banking app, settles automatically</span>
+                            {owed > 0 && (
+                                <>
+                                    <a className="cab-pay-btn" href={`/pay/${cabinet.payToken}`}>Pay {formatMoney(owed)}</a>
+                                    <span className="cab-pay-note">From your banking app, settles automatically</span>
+                                </>
+                            )}
+                            <SharePaymentLink token={cabinet.payToken}/>
                         </div>
                     )}
                 </section>
@@ -268,6 +275,26 @@ export default function SubscriberCabinet({userEmail, canAccessAdmin = false, on
                 {activeTab === 'overview' ? (
                     <div className="cab-grid">
                         <div className="cab-col">
+                            {cabinet.paymentTargets?.length > 0 && (
+                                <section className="ui-card">
+                                    <div className="cab-card-head">
+                                        <h2 className="ui-section-title">Pay for others</h2>
+                                        <button className="ui-link-btn is-muted" onClick={() => handleTabChange('friends')}>
+                                            Manage in Friends
+                                        </button>
+                                    </div>
+                                    {cabinet.paymentTargets.map(friend => (
+                                        <div className="cab-row" key={friend.connectionId}>
+                                            <span className="cab-row-title">{friend.name}</span>
+                                            {friend.amountDue > 0 ? (
+                                                <a className="ui-btn is-primary" href={`/subscriber/pay/${friend.connectionId}`}>
+                                                    Pay {formatMoney(friend.amountDue)}
+                                                </a>
+                                            ) : <Tag tone="green">All paid up</Tag>}
+                                        </div>
+                                    ))}
+                                </section>
+                            )}
                             <section className="ui-card">
                                 <div className="cab-card-head"><h2 className="ui-section-title">Open invoices</h2></div>
                                 {openInvoices.length > 0
@@ -280,7 +307,7 @@ export default function SubscriberCabinet({userEmail, canAccessAdmin = false, on
                                 {payments === null ? (
                                     <p className="cab-card-empty">Loading…</p>
                                 ) : payments.length === 0 ? (
-                                    <p className="cab-card-empty">No bank transfers from you yet.</p>
+                                    <p className="cab-card-empty">No bank transfers received yet.</p>
                                 ) : payments.map((payment) => (
                                     <div key={payment.id} className="cab-row">
                                         <span className="cab-row-text">

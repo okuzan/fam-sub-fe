@@ -99,16 +99,19 @@ export interface SubscriberPaymentResponse {
     settledPeriods: string[];
 }
 
-export interface PayPageResponse {
+export interface FriendPaymentResponse {
     subscriberName: string;
     amountDue: number;
+    recipientName: string;
+    iban: string;
+    purpose: string;
+    nbuQrUrl: string | null;
+}
+
+export interface PayPageResponse extends FriendPaymentResponse {
     credit: number;
     unpaidInvoiceCount: number;
     /** Newest first. */
     unpaidInvoices: PayPageInvoice[];
-    recipientName: string;
-    iban: string;
     cardNumber: string;
-    purpose: string;
-    nbuQrUrl: string | null;
 }

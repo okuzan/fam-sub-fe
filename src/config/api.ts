@@ -32,6 +32,8 @@ export const API_CONFIG = {
     SUBSCRIBER_INVOICES_URL: `${API_BASE_URL}/subscriber/invoices`,
     SUBSCRIBER_PAYMENTS_URL: `${API_BASE_URL}/subscriber/payments`,
     SUBSCRIBER_PEERS_URL: `${API_BASE_URL}/subscriber/peers`,
+    FRIEND_PAYMENT_URL: (id: string) => `${API_BASE_URL}/subscriber/peers/connections/${encodeURIComponent(id)}/payment`,
+    FRIEND_PAYMENT_ACCESS_URL: (id: string) => `${API_BASE_URL}/subscriber/peers/connections/${encodeURIComponent(id)}/payment-access`,
     LOGIN_SUCCESS_URL: '/dashboard',
     LOGIN_FAILURE_URL: '/login?error=true',
 } as const;

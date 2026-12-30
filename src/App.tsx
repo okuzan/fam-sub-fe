@@ -187,6 +187,9 @@ function App() {
                 <Routes>
                     {/* Public: the link in every email. Paying needs no login. */}
                     <Route path="/pay/:payToken" element={<PayPage/>}/>
+                    <Route path="/subscriber/pay/:connectionId" element={
+                        hasRole(user, 'subscriber') ? <PayPage/> : <Navigate to={getRedirectPath()} replace/>
+                    }/>
                     <Route
                         path="/login"
                         element={

@@ -25,6 +25,8 @@ export interface PeerConnectionResponse {
     peerSubscriberId: string | null;
     peerName: string | null;
     peerEmail: string;
+    canPayForMe: boolean;
+    canPayForPeer: boolean;
     createdAt: string;
 }
 

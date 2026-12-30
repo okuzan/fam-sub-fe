@@ -6,6 +6,7 @@ export interface SubscriberCabinetResponse {
     subscriber: SubscriberCabinetProfile;
     /** The secret in their pay page link, /pay/<payToken>. */
     payToken: string;
+    paymentTargets: {connectionId: string; name: string; amountDue: number}[];
     balance: number;
     totalAmountOwed: number;
     activeSubscriptions: ActiveSubscriptionDto[];

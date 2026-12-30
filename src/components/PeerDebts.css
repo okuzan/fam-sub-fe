@@ -90,3 +90,11 @@
     flex-direction: column;
   }
 }
+
+.peer-access {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+}

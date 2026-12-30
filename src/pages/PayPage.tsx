@@ -4,7 +4,7 @@ import QRCode from 'qrcode';
 import {API_CONFIG, apiFetch} from '../config/api';
 import {getResponseErrorMessage} from '../utils/errors';
 import {formatMoney, formatMonthName, formatPeriod, plural} from '../ui/format';
-import type {PayPageInvoice, PayPageResponse} from '../types/bankPayment';
+import type {FriendPaymentResponse, PayPageInvoice, PayPageResponse} from '../types/bankPayment';
 import {bankUrl, banksFor, iosStoreFallback, STORE_FALLBACK_DELAY_MS} from './payBanks';
 import './PayPage.css';
 
@@ -78,8 +78,8 @@ function PayShell({children, wide = false}: { children: ReactNode; wide?: boolea
 }
 
 export default function PayPage() {
-    const {payToken} = useParams<{ payToken: string }>();
-    const [page, setPage] = useState<PayPageResponse | null>(null);
+    const {payToken, connectionId} = useParams();
+    const [page, setPage] = useState<PayPageResponse | FriendPaymentResponse | null>(null);
     const [error, setError] = useState<{ title: string; text: string } | null>(null);
     const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
     const [copied, setCopied] = useState<string | null>(null);
@@ -95,11 +95,18 @@ export default function PayPage() {
     }, []);
 
     useEffect(() => {
-        if (!payToken) return;
-        apiFetch(`${API_CONFIG.PUBLIC_PAY_URL}/${encodeURIComponent(payToken)}`)
+        if (!payToken && !connectionId) return;
+        const url = connectionId ? API_CONFIG.FRIEND_PAYMENT_URL(connectionId)
+            : `${API_CONFIG.PUBLIC_PAY_URL}/${encodeURIComponent(payToken!)}`;
+        apiFetch(url)
             .then(async (response) => {
                 if (response.ok) {
                     setPage(await response.json());
+                } else if (connectionId && response.status < 500) {
+                    setError({
+                        title: 'Payment access unavailable',
+                        text: 'Check that you’re signed in and your friend still shares their bill with you.'
+                    });
                 } else if (response.status >= 500) {
                     setError({
                         title: 'Couldn’t load the payment details',
@@ -117,7 +124,7 @@ export default function PayPage() {
                 title: 'Couldn’t load the payment details',
                 text: 'Check your connection and try again in a moment.'
             }));
-    }, [payToken]);
+    }, [payToken, connectionId]);
 
     useEffect(() => {
         if (!page?.nbuQrUrl) return;
@@ -160,7 +167,7 @@ export default function PayPage() {
         window.addEventListener('pagehide', cleanup);
     };
 
-    if (!payToken && !error) {
+    if (!payToken && !connectionId && !error) {
         return (
             <PayShell>
                 <section className="pay-card pay-message">
@@ -195,6 +202,17 @@ export default function PayPage() {
     }
 
     const hasDebt = page.amountDue > 0;
+    if (connectionId && !hasDebt) {
+        return (
+            <PayShell>
+                <section className="pay-card pay-message">
+                    <h1 className="pay-message-title">{page.subscriberName} is all paid up</h1>
+                    <a className="pay-text-link" href="/subscriber/cabinet">Back to cabinet</a>
+                </section>
+            </PayShell>
+        );
+    }
+    const invoices = 'unpaidInvoices' in page ? page.unpaidInvoices : [];
     const qrUrl = page.nbuQrUrl;
     const desktop = platform === 'desktop' && isWide && qrUrl !== null;
     const paymentCode = paymentCodeOf(page.purpose);
@@ -213,27 +231,27 @@ export default function PayPage() {
         .map((row) => `${row.label}: ${row.copyValue}`)
         .join('\n');
 
-    const invoiceSummary = page.unpaidInvoiceCount > 0
-        ? [plural(page.unpaidInvoiceCount, 'invoice'), describeMonths(page.unpaidInvoices)].filter(Boolean).join(' · ')
+    const invoiceSummary = invoices.length > 0
+        ? [plural(invoices.length, 'invoice'), describeMonths(invoices)].filter(Boolean).join(' · ')
         : null;
 
     const summary = hasDebt ? (
         <div className="pay-summary">
-            <span className="pay-greeting">{page.subscriberName}, you owe</span>
+            <span className="pay-greeting">Payment for {page.subscriberName}</span>
             <span className="pay-amount">{formatMoney(page.amountDue)}</span>
             {!desktop && invoiceSummary && <span className="pay-summary-note">{invoiceSummary}</span>}
         </div>
     ) : (
         <div className="pay-summary">
-            <span className="pay-greeting">{page.subscriberName}, nothing to pay</span>
-            {page.credit > 0 ? (
+            <span className="pay-greeting">Nothing due for {page.subscriberName}</span>
+            {'credit' in page && page.credit > 0 ? (
                 <>
                     <span className="pay-amount is-credit">{formatMoney(page.credit)}</span>
-                    <span className="pay-summary-note">credit on your balance. It goes toward your next invoices.</span>
+                    <span className="pay-summary-note">in credit for future invoices.</span>
                 </>
             ) : (
                 <span className="pay-summary-note">
-                    All your invoices are paid. You can still top up with any amount.
+                    All invoices are paid. You can still top up with any amount.
                 </span>
             )}
         </div>
@@ -267,7 +285,7 @@ export default function PayPage() {
         <p className="pay-notice">
             <strong>Keep the purpose unchanged.</strong>{' '}
             FamSub reads {paymentCode ?? 'the code'} in it to recognise your payment
-            {hasDebt ? ' and settle your invoices.' : ' and add it to your balance.'}
+            {hasDebt ? ` and settle invoices for ${page.subscriberName}.` : ` and credit ${page.subscriberName}’s balance.`}
         </p>
     );
 
@@ -287,9 +305,9 @@ export default function PayPage() {
                 <section className="pay-card pay-desktop">
                     <div className="pay-desktop-head">
                         {summary}
-                        {page.unpaidInvoices.length > 0 && (
+                        {invoices.length > 0 && (
                             <ul className="pay-desktop-invoices">
-                                {page.unpaidInvoices.map((invoice, index) => (
+                                {invoices.map((invoice, index) => (
                                     <li key={`${invoice.fromMonth}-${index}`}>
                                         <span>
                                             {formatPeriod(invoice.fromMonth, invoice.toMonth)}
@@ -379,9 +397,9 @@ export default function PayPage() {
                 {notice}
             </section>
 
-            {page.unpaidInvoices.length > 0 && (
+            {invoices.length > 0 && (
                 <section className="pay-card pay-invoices">
-                    {page.unpaidInvoices.map((invoice, index) => (
+                    {invoices.map((invoice, index) => (
                         <div key={`${invoice.fromMonth}-${index}`} className="pay-invoice">
                             <div className="pay-invoice-text">
                                 <span className="pay-invoice-period">{formatPeriod(invoice.fromMonth, invoice.toMonth)}</span>
