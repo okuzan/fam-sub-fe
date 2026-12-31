@@ -340,61 +340,64 @@ export default function PayPage() {
     return (
         <PayShell>
             <section className="pay-card pay-main">
-                {summary}
+                <div className="pay-group">
+                    {summary}
 
-                {qrUrl && platform !== 'desktop' && (
-                    <div className="pay-apps">
-                        <a className={`pay-primary ${hasDebt ? '' : 'is-secondary'}`} href={qrUrl}>
-                            {hasDebt ? 'Pay in your banking app' : 'Top up in your banking app'}
-                        </a>
-                        {platform !== 'android' && (
-                            <span className="pay-apps-note">
-                                Opens monobank, Privat24 or your bank’s app with the
-                                {hasDebt ? ' amount and purpose' : ' purpose'} filled in.
-                            </span>
-                        )}
-                    </div>
-                )}
-
-                {qrUrl && platform !== 'desktop' && (
-                    <div className="pay-banks-block">
-                        <span className="pay-label">Or open a specific bank</span>
-                        <div className="pay-banks">
-                            {banksFor(platform).map((bank) => (
-                                <a
-                                    key={bank.code}
-                                    className="pay-bank"
-                                    href={bankUrl(bank, platform, qrUrl)}
-                                    onClick={() => openStoreIfStillHere(iosStoreFallback(bank))}
-                                >
-                                    <img className="pay-bank-icon" src={bank.icon} alt="" width={40} height={40}/>
-                                    <span className="pay-bank-name">{bank.name}</span>
-                                </a>
-                            ))}
+                    {qrUrl && platform !== 'desktop' && (
+                        <div className="pay-apps">
+                            <a className={`pay-primary ${hasDebt ? '' : 'is-secondary'}`} href={qrUrl}>
+                                {hasDebt ? 'Pay in your banking app' : 'Top up in your banking app'}
+                            </a>
+                            {platform !== 'android' && (
+                                <span className="pay-apps-note">
+                                    Opens monobank, Privat24 or your bank’s app with the
+                                    {hasDebt ? ' amount and purpose' : ' purpose'} filled in.
+                                </span>
+                            )}
                         </div>
-                    </div>
-                )}
+                    )}
 
-                {qrUrl && (showQr || platform === 'desktop'
-                    ? qrBlock(platform === 'desktop'
-                        ? 'Scan with your phone camera or your bank app.'
-                        : 'Scan with another phone’s camera or a banking app’s QR scanner.')
-                    : (
-                        <button type="button" className="pay-text-link pay-show-qr" onClick={() => setShowQr(true)}>
-                            Show QR code
-                        </button>
-                    ))}
+                    {qrUrl && platform !== 'desktop' && (
+                        <div className="pay-banks-block">
+                            <span className="pay-label">Or open a specific bank</span>
+                            <div className="pay-banks">
+                                {banksFor(platform).map((bank) => (
+                                    <a
+                                        key={bank.code}
+                                        className="pay-bank"
+                                        href={bankUrl(bank, platform, qrUrl)}
+                                        onClick={() => openStoreIfStillHere(iosStoreFallback(bank))}
+                                    >
+                                        <img className="pay-bank-icon" src={bank.icon} alt="" width={40} height={40}/>
+                                        <span className="pay-bank-name">{bank.name}</span>
+                                    </a>
+                                ))}
+                            </div>
+                        </div>
+                    )}
 
-                {qrUrl && (
-                    <div className="pay-divider">
-                        <span/>
-                        <span className="pay-label">Or pay by details</span>
-                        <span/>
-                    </div>
-                )}
+                    {qrUrl && (showQr || platform === 'desktop'
+                        ? qrBlock(platform === 'desktop'
+                            ? 'Scan with your phone camera or your bank app.'
+                            : 'Scan with another phone’s camera or a banking app’s QR scanner.')
+                        : (
+                            <button type="button" className="pay-text-link pay-show-qr" onClick={() => setShowQr(true)}>
+                                Show QR code
+                            </button>
+                        ))}
+                </div>
+                <div className="pay-group">
+                    {qrUrl && (
+                        <div className="pay-divider">
+                            <span/>
+                            <span className="pay-label">Or pay by details</span>
+                            <span/>
+                        </div>
+                    )}
 
-                {detailsBlock}
-                {notice}
+                    {detailsBlock}
+                    {notice}
+                </div>
             </section>
 
             {invoices.length > 0 && (

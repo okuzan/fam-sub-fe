@@ -37,6 +37,10 @@
 
 .pay-main {
   padding: 24px 20px;
+}
+
+.pay-main,
+.pay-group {
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -525,5 +529,23 @@
 
   .pay-desktop .pay-notice {
     font-size: 14px;
+  }
+}
+
+/* Keep bank app links available alongside manual transfer details. */
+@media (min-width: 640px) and (orientation: landscape) {
+  .pay-column:has(.pay-main) {
+    max-width: 860px;
+  }
+
+  .pay-main {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 16px;
+  }
+
+  .pay-group {
+    gap: 16px;
+    overflow-wrap: anywhere;
   }
 }
